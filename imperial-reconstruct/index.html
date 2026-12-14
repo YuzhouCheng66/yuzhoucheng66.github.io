@@ -178,6 +178,23 @@ dialog::backdrop{background:#08162e66}
 #light #rain.wet svg{fill:#5baaea75}
 #light #rain:after{content:'';position:absolute;top:20%;left:0;height:60%;border-left:1px solid #ffffff30}
 @media(max-width:390px){#light button{width:27px}#full{display:none}}
+
+#mouseLook{display:none;position:absolute;right:var(--edge);bottom:max(20px,env(safe-area-inset-bottom));padding:8px 12px;font-size:14px;font-weight:500;gap:8px}
+#mouseLook svg{width:18px;height:18px;color:var(--gold)}
+#mouseLook kbd{font:600 11px/1.45 'Segoe UI',sans-serif;letter-spacing:.12em;border:1px solid #fff5;border-radius:5px;padding:2px 5px;color:var(--gold)}
+#mouseLook:hover{background:#233654}
+@media (any-pointer:fine) and (min-width:761px) and (min-height:541px){
+ #mouseLook{display:inline-flex}
+ #tools{bottom:max(12%,78px)}
+}
+@media(max-width:1040px){#mouseLook kbd{display:none}}
+@media(min-width:761px) and (max-width:910px){
+ .detail #mouseLook{padding:10px}
+ .detail #mouseLook span{display:none}
+}
+body.mouselook #ui>*:not(#mouseLook):not(#compass):not(footer),body.mouselook #pinLayer{display:none}
+body.mouselook #mouseLook{display:flex;cursor:default}
+body.mouselook #world{cursor:none}
 </style>
 </head>
 <body>
@@ -232,6 +249,10 @@ dialog::backdrop{background:#08162e66}
   
  </div>
  <div id="compass"><button id="north" title="North"><span>N</span><svg viewBox="0 0 26 40"><path fill="#ffe4a8" d="M13 2L21 22L13 18L5 22Z"/><path fill="#f6f6f5" d="M13 38L21 22L13 18L5 22Z"/></svg></button></div>
+ <button id="mouseLook" class="pill" title="Free walk (G) · Shift to run" aria-label="Free walk with mouse look" aria-pressed="false">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v5"/></svg>
+  <span>Mouse look</span><kbd>WASD</kbd>
+ </button>
  <footer><button id="info" title="About" data-icon="info"></button><a target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></footer>
 </div>
 <dialog id="about">
@@ -239,7 +260,7 @@ dialog::backdrop{background:#08162e66}
  <small>LONDON SW7</small>
  <h3>South Kensington</h3>
  <p>Unofficial 3D reconstruction. Heights, paths and skyline are approximate.</p>
- <p>Drag to look around. Scroll to zoom. Right-drag to pan in aerial views.<br>WASD to walk. Space to pause.<br>F for the film. M mutes the film or pauses map motion. T for time lapse. P for rain.<br>H to hide controls. R to reset. Esc to return.</p>
+ <p>Drag to look around. Scroll to zoom. Right-drag to pan in aerial views.<br>WASD to walk freely. Shift to run. G for mouse look. Esc releases the cursor.<br>Space pauses a guided walk.<br>F for the film. M mutes the film or pauses map motion. T for time lapse. P for rain.<br>H to hide controls. R to reset. Esc to return.</p>
  <p><a target="_blank" rel="noopener noreferrer" href="https://www.imperial.ac.uk/visit/campuses/south-kensington/">Campus map</a> <a target="_blank" rel="noopener noreferrer" href="https://www.imperial.ac.uk/Stories/take-a-closer-look/">Architecture</a> <a target="_blank" rel="noopener noreferrer" href="https://github.com/sxontheway/cuhk-roam">Inspired by CUHK Roam</a></p>
  <p class="fine">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> · ODbL 1.0<br>Three.js r160 · MIT · <a target="_blank" rel="noopener noreferrer" href="https://polyhaven.com/">Poly Haven</a> skies · CC0<br>Contains Environment Agency information © Environment Agency and/or database right · <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener noreferrer">OGL v3.0</a></p>
 </dialog>
@@ -499,6 +520,7 @@ function changeLight(i,from=i,t=1){
 
 
 const DECK=5
+const walkSurfaces={}
 function onDeck(make){
  flush()
  const start=scene.children.length
@@ -2982,6 +3004,7 @@ function buildSetting(){
  for(const [x,z] of [[-187,-218],[-187,76],[188,73],[191,-198]])
   for(let k=-3;k<=3;k++)paving.fillRect(x+k*1.18,z,.57,4.2)
  paving.shadowBlur=13;paving.shadowColor='#19161998'
+ walkSurfaces.context=plots
  for(const [,,,p] of plots)fill(p,'#655c52')
  paving.shadowBlur=0
  for(let i=0;i<42000;i++){
@@ -3820,6 +3843,7 @@ for(let x of [-71,-49])planter(x,-221,12,1)
 for(let x=38;x<165;x+=26)planter(x,32.3,8,1.1)
 
 
+walkSurfaces.lawnHeight=lawnHeight
 function lawnHeight(z){return .024+.516*clamp((24-z)/31,0,1)}
 function dangoor(){
  const diagonal=Math.hypot(65,55),angle=-Math.atan2(55,65)
@@ -3873,7 +3897,7 @@ function dangoor(){
   `)
  }
  const revetment=new T.MeshLambertMaterial({color:stone,side:T.DoubleSide})
- const panels=[[-58.55,-17.2],[-16.15,-17.2],[-16.15,-7],[-16.15,23.8],[-62.6,23.8],[-62.6,2.1],[-58.55,-7]]
+ const panels=walkSurfaces.lawn=[[-58.55,-17.2],[-16.15,-17.2],[-16.15,-7],[-16.15,23.8],[-62.6,23.8],[-62.6,2.1],[-58.55,-7]]
  function cut(points,fn){
   const out=[]
   edges(points,(x,z,u,v)=>{
@@ -6100,8 +6124,8 @@ seatPerson(-40.22,-17.875,PI,1.032)
  }
 
 
- const court=[[53.68,-94.35],[135.33,-94.35],[135.33,-67.91],[125.07,-67.91],[114.93,-59.08],[91.98,-44.95],[89.48,-44.95],[112.7,-59.64],[110.13,-63.39],[81.19,-45.04],[65.48,-45.04],[65.48,-34.5],[57.67,-34.5],[57.67,-51.78],[53.68,-51.78]]
- const hole=[[112.41,-90.8],[117.41,-90.8],[117.41,-75.88],[112.41,-75.88]]
+ const court=walkSurfaces.court=[[53.68,-94.35],[135.33,-94.35],[135.33,-67.91],[125.07,-67.91],[114.93,-59.08],[91.98,-44.95],[89.48,-44.95],[112.7,-59.64],[110.13,-63.39],[81.19,-45.04],[65.48,-45.04],[65.48,-34.5],[57.67,-34.5],[57.67,-51.78],[53.68,-51.78]]
+ const hole=walkSurfaces.hole=[[112.41,-90.8],[117.41,-90.8],[117.41,-75.88],[112.41,-75.88]]
  solid(court,4.51,.475,'#9a9891',[hole])
  const path=p=>p.map(([x,z])=>new T.Vector2(x,-z))
  const shape=new T.Shape(path(court))
@@ -6140,7 +6164,7 @@ seatPerson(-40.22,-17.875,PI,1.032)
  for(let x of [70.96,77.98,93.76,100.11])box(x,4.9,-33.28,.17,.105,15.6,'#eee7da',0,luminous)
 
 
- const ramp=[[55.48,-25.95,0],[63,-30.72,.5],[81,-42.14,1.84],[87,-46,2.31],[100,-54.22,3.75],[111.4,-61.5,5.01]]
+ const ramp=walkSurfaces.ramp=[[55.48,-25.95,0],[63,-30.72,.5],[81,-42.14,1.84],[87,-46,2.31],[100,-54.22,3.75],[111.4,-61.5,5.01]]
  for(let i=1;i<ramp.length;i++){
   const [x,z,y]=ramp[i-1],[u,v,h]=ramp[i],dx=u-x,dz=v-z,len=Math.hypot(dx,dz),n=Math.ceil(len/1.6)
   const a=-Math.atan2(dz,dx),tilt=Math.atan2(h-y,len)
@@ -6337,7 +6361,7 @@ const presets=[[45,13,-66,491,-25,22],[93,9,-76,645,25,22],[80,0,-112,823,-7,89.
 presets.push([-62.6,1.616,-21.9,75,-111.71,-22.24])
 function onLawn(){return selected<0&&route<0&&view===3}
 let selected=-1,view=3,period=1,markers=false,patina=false,auto=false,autoClock=0,hidden=false
-let current,aim,route=-1,progress=0,playing=false,lookX=0,lookY=0,side=0,reverse=1
+let current,aim,route=-1,progress=0,playing=false,lookX=0,lookY=0,reverse=1
 const down=new Set()
 function viewFov(){return onLawn()?current[3]:selected===8?(innerWidth<690?76:67):selected===11?54:selected===17?49:42}
 let flightLength=0
@@ -6393,14 +6417,13 @@ function drawInset(p,yaw){
 }
 function walkFrame(dt){
  const p=paths[route]
- let go=Number(down.has('w')||down.has('arrowup'))-Number(down.has('s')||down.has('arrowdown'))
+ let go=Number(down.has('arrowup'))-Number(down.has('arrowdown'))
  if(go)playing=false
  progress=clamp(progress+dt*(go?go*2.3:playing?1.5:0)*reverse/p.length,0,1)
- side=clamp(side+(Number(down.has('d'))-Number(down.has('a')))*dt*2,-1.38,1.38)
  if(playing&&(progress===1&&reverse===1||progress===0&&reverse===-1)){playing=false;syncWalk()}
  let pt=p.curve.getPointAt(progress),dir=p.curve.getTangentAt(progress).multiplyScalar(reverse)
  let yaw=Math.atan2(dir.x,-dir.z)+rad(lookX+(route===5?53*progress:route===1?-34*Math.exp(-(((progress-.48)/.087)**2)):route===2?-49*Math.exp(-(((progress-.273)/.075)**2)):0)),pitch=rad(lookY)
- cam.position.copy(pt);cam.position.x-=dir.z*side;cam.position.z+=dir.x*side
+ cam.position.copy(pt)
  cam.position.y+=.031*Math.sin(progress*p.length*4.4)
  cam.lookAt(cam.position.clone().add(new V(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch))))
  $('#seek').value=Math.round(progress*1000);$('#meters').textContent=Math.round(progress*p.length)+' / '+Math.round(p.length)+' m'
@@ -6420,6 +6443,7 @@ function flyFrame(dt){
    if(Math.abs(d)>.001){current[i]+=d*(1-Math.exp(-dt*(auto?2.4:6.3)));active=true}
    else current[i]=aim[i]
  }
+ if(onLawn()&&roam.active)roam.advance(dt)
  const [x,y,z,r,a,b]=current,ya=rad(a),el=rad(b)
  if(onLawn()){
   cam.position.set(x,y,z);cam.lookAt(x-Math.cos(el)*Math.sin(ya),y-Math.sin(el),z-Math.cos(el)*Math.cos(ya));return [ya,active]
@@ -7470,6 +7494,7 @@ function endCinema(){
 }
 function startCinema(){
  if(cinema)return endCinema()
+ roam.unlock()
  closeMenu();stop();playing=false;syncWalk();blend=null;autoSky=false;down.clear()
  if(!hidden)hideUI()
  cinema=true;filmTime=0;filmCue=-1;dirty=true
@@ -7489,6 +7514,229 @@ window.addEventListener('pointerdown',e=>{
 
  wasHidden=true;moved=7;endCinema()
 },true)
+
+
+
+const roam=(()=>{
+ const height=1.616, radius=.31
+ let active=false, floor=0, grid=null, suppressEscUntil=0, lastLock=false
+ const button=$('#mouseLook')
+ const locked=()=>document.pointerLockElement===$('#world')
+ const near=(x,z,x0,z0,x1,z1,r)=>{
+  const dx=x1-x0,dz=z1-z0
+  const t=clamp(((x-x0)*dx+(z-z0)*dz)/(dx*dx+dz*dz||1),0,1)
+  return (x-x0-t*dx)**2+(z-z0-t*dz)**2<r*r
+ }
+
+
+ const cell=(x,z)=>Math.floor(x/6)+128*Math.floor(z/6)
+ function buildGrid(){
+  grid=new Map()
+  function add(x,z,u,v,test){
+   for(let i=Math.floor((x-radius)/6);i<=Math.floor((u+radius)/6);i++)
+    for(let j=Math.floor((z-radius)/6);j<=Math.floor((v+radius)/6);j++){
+     const key=i+128*j
+     if(!grid.has(key))grid.set(key,[])
+     grid.get(key).push(test)
+    }
+  }
+  function building(p,holes=[],base=0,id=0){
+   const rings=[p,...holes]
+   add(...bounds(p),(x,z,y)=>{
+    if(y+1.86<base)return false
+
+
+    if(id===110085221&&y>4.4&&z< -50.51)return false
+    if(id===110085234&&((y>4.4&&z> -57.37&&z< -51.26)||(y<.4&&z> -62.05&&z< -56.46)))return false
+    if(id===110085222&&y<.4&&z< -57.28&&z> -62.28&&x< -27)return false
+    if(inPoly(x,z,p)&&!holes.some(h=>inPoly(x,z,h)))return true
+    for(const r of rings)for(let i=0,k=r.length-1;i<r.length;k=i++)
+     if(near(x,z,...r[k],...r[i],radius))return true
+    return false
+   })
+  }
+  for(const b of volumes){
+   if(b.base>7)continue
+   building(b.p,b.holes,b.id===110085230?DECK:b.base,b.id)
+  }
+  for(const [,,,p,h] of walkSurfaces.context)building(p,h)
+  for(const [x,z] of trees)add(x-.32,z-.32,x+.32,z+.32,(a,b,y)=>y<3&&(a-x)**2+(b-z)**2<.61**2)
+
+
+  for(const obj of scene.children){
+   if(!obj.isInstancedMesh||(obj.geometry!==cube&&obj.geometry!==round))continue
+   const m=obj.instanceMatrix.array,circular=obj.geometry===round
+   for(let i=0;i<obj.count*16;i+=16){
+    const y=m[i+13]+obj.position.y,dy=Math.abs(m[i+5])/2
+    if(y-dy>6.84||y+dy<.58||dy<.115||Math.abs(m[i+4])+Math.abs(m[i+6])>.03)continue
+    const sx=Math.hypot(m[i],m[i+2]),sz=Math.hypot(m[i+8],m[i+10])
+    if(!sx||!sz||Math.min(sx,sz)>4||Math.max(sx,sz)>24||Math.max(sx,sz)<.067)continue
+    const x=m[i+12]+obj.position.x,z=m[i+14]+obj.position.z
+    const r=circular?Math.max(sx,sz):.5*Math.hypot(sx,sz)
+    const c=m[i]/sx,s=m[i+2]/sx
+    add(x-r,z-r,x+r,z+r,(a,b,h)=>{
+     if(y-dy>h+1.84||y+dy<h+.58)return false
+     const dx=a-x,dz=b-z
+     if(circular)return dx*dx+dz*dz<(r+radius)**2
+     const u=Math.max(0,Math.abs(c*dx+s*dz)-sx/2),v=Math.max(0,Math.abs(c*dz-s*dx)-sz/2)
+     return u*u+v*v<radius*radius
+    })
+   }
+  }
+ }
+ function deck(x,z){
+  if(x>53.68)return inPoly(x,z,walkSurfaces.court)&&!inPoly(x,z,walkSurfaces.hole)
+  if(x>=34)return z> -57.96&&z< -50.67
+  if(x< -145.8||z> -49.4||z< -55.95)return false
+  return x<=-70.45||x>=-63||z>=-53.89
+ }
+ function grade(x,z,h){
+
+
+  if(x>=53.93&&x<=57.49&&z>=-51.8&&z<=-34.76){
+   const t=clamp((-z-34.8)/7.04,0,1)+clamp((-z-44.72)/7.04,0,1)
+   if(Math.abs(2.5*t-h)<.32)return 2.5*t
+   if(z> -44.7&&h<.45)return NaN
+  }
+  if(x>=-71.32&&x<=-63&&z>=-57.17&&z<=-53.89){
+   let y
+   if(x>=-65.4)y=2.5
+   else if(z< -55.52)y=2.5*clamp((x+71.3)/5.91,0,1)
+   else y=5-2.5*clamp((x+70.45)/5.06,0,1)
+   if(Math.abs(y-h)<.32)return y
+  }
+  if(x>53.9&&x<113.1&&z> -64&&z< -23){
+   const ramp=walkSurfaces.ramp
+   for(let i=1;i<ramp.length;i++){
+    const [a,b,lo]=ramp[i-1],[u,v,hi]=ramp[i],dx=u-a,dz=v-b
+    const t=((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)
+    if(t<-.014||t>1.014||Math.abs((x-a)*dz-(z-b)*dx)>2.28*Math.hypot(dx,dz))continue
+    const y=mix(lo,hi,clamp(t,0,1))
+    if(Math.abs(y-h)<.32)return y
+    if(h<.35&&y<2.2)return NaN
+   }
+  }
+  if(h>4.6)return deck(x,z)?DECK:NaN
+  if(h>1.6)return NaN
+  const extent=Math.max(Math.abs(x),Math.abs(z))
+  if(extent<=10.1)return clamp((10.1-extent)*.52,0,1.32)
+  if(x< -15&&x> -64&&z<24&&z> -20){
+   if(x> -52.35&&x< -16.15&&z< -17.2){
+    const approach=clamp((z+19.61)/1.1,0,1)
+    return .54*approach*clamp((x+52.35)/.9,0,1)
+   }
+   if(z> -13.12&&z< -7.72&&x< -58.54)return .54*clamp((x+60.95)/1.1,0,1)
+   if(inPoly(x,z,walkSurfaces.lawn)){
+    const d=Math.abs((z+24)*65-(x+65)*55)/Math.hypot(65,55)
+    return walkSurfaces.lawnHeight(z)*clamp((d-2.32)/.48,0,1)
+   }
+  }
+  return 0
+ }
+ function test(x,z,h){
+  const y=grade(x,z,h)
+  if(!Number.isFinite(y)||Math.abs(y-h)>.32||!inPoly(x,z,boundary))return NaN
+  const bins=grid.get(cell(x,z))
+  if(bins)for(const blocks of bins)if(blocks(x,z,y))return NaN
+  return y
+ }
+ function relocate(x,z,h){
+  if(!grid)buildGrid()
+  for(let r=0;r<=8;r+=.36){
+   const count=r===0?1:Math.ceil(2*PI*r/.36)
+   for(let i=0;i<count;i++){
+    const a=x+Math.sin(TAU*i/count)*r,b=z+Math.cos(TAU*i/count)*r,y=test(a,b,h)
+    if(Number.isFinite(y))return [a,y,b]
+   }
+  }
+  return [-62.6,0,-21.9]
+ }
+
+ const entries=[[0,20],[-38,21],[-59,-7],[-181,-59],[-61,-211],[1,-233],[118,-158],[79,-66,5],[184,-60],[277,-76],[73,-63,5],[22,42],[-42,-20],[80,39],[-145,-165],[261,-141],[78,-64,5],[142,45],[-161,32],[-140,38],[-9,31],[4,17],[-167,-165]]
+ function enter(){
+  if(active&&onLawn()){closeMenu();return}
+  const place=selected,fromPath=route>=0
+  const v=current.slice()
+  if(fromPath){
+   walkFrame(0)
+   const d=cam.getWorldDirection(new V())
+   v[0]=cam.position.x;v[1]=cam.position.y;v[2]=cam.position.z;v[3]=70
+   v[4]=Math.atan2(-d.x,-d.z)*180/PI;v[5]=-Math.asin(clamp(d.y,-1,1))*180/PI
+  }else if(!onLawn()){
+   if(place>=0||view===1){
+    const n=place>=0?place:7,[x,z,h=0]=entries[n],[u,,w]=sites[n].anchor
+    v.splice(0,6,x,h+height,z,72,Math.atan2(x-u,z-w)*180/PI,-6)
+   }else v.splice(0,6,...fit(presets[3]))
+  }
+  const [x,y,z]=relocate(v[0],v[2],v[1]-(fromPath?1.68:height))
+  if(!onLawn())overview(3)
+  v[0]=x;v[1]=y+height;v[2]=z
+  current=v;aim=v.slice();floor=y;active=true;dirty=true
+  flightLength=0;stop();closeMenu()
+ }
+ function advance(dt){
+  const forward=+down.has('w')-+down.has('s'),right=+down.has('d')-+down.has('a')
+  if(dt<=0||(!forward&&!right))return
+  const theta=rad(current[4]),c=Math.cos(theta),s=Math.sin(theta)
+  const dist=dt*(down.has('shift')?6.25:2.85),n=Math.ceil(dist/.085)
+  const step=dist/(n*Math.hypot(forward,right))
+  const dx=step*(right*c-forward*s),dz=step*(-forward*c-right*s)
+  let x=current[0],z=current[2]
+  for(let j=0;j<n;j++){
+   let y=test(x+dx,z+dz,floor)
+   if(Number.isFinite(y)){x+=dx;z+=dz;floor=y;continue}
+
+   y=test(x+dx,z,floor)
+   if(Number.isFinite(y)){x+=dx;floor=y}
+   y=test(x,z+dz,floor)
+   if(Number.isFinite(y)){z+=dz;floor=y}
+  }
+  current[0]=aim[0]=x;current[2]=aim[2]=z;current[1]=aim[1]=height+floor
+ }
+ function look(dx,dy){
+  const rate=.137*clamp(current[3]/72,.4,1.16)
+  aim[4]=current[4]-dx*rate;aim[5]=clamp(current[5]+dy*rate,-88,88)
+  current[4]=aim[4];current[5]=aim[5];dirty=true
+ }
+ function unlock(){
+  if(locked())document.exitPointerLock()
+ }
+ function clear(){
+  active=false;down.clear();unlock()
+ }
+ function fallback(){
+  if(!locked())button.querySelector('span').textContent='Drag to look'
+ }
+ function toggle(){
+  button.blur()
+  if(locked()){unlock();return}
+  if(cinema||$('#about').open)return
+  enter()
+  if(!el.requestPointerLock){fallback();return}
+  try{el.requestPointerLock()?.catch(fallback)}catch{fallback()}
+ }
+ document.addEventListener('pointerlockchange',()=>{
+  const lock=locked()
+  if(lock&&(!active||cinema)){unlock();return}
+  if(!lock&&lastLock){suppressEscUntil=performance.now()+320;down.clear()}
+  lastLock=lock
+  document.body.classList.toggle('mouselook',lock)
+  button.setAttribute('aria-pressed',String(lock))
+  button.querySelector('span').textContent=lock?'Release mouse':'Mouse look'
+  button.querySelector('kbd').textContent=lock?'Esc':'WASD'
+  pointers.clear();moved=10;dirty=true
+  if($('#building'))$('#building').hidden=true
+ })
+ document.addEventListener('pointerlockerror',fallback)
+ document.addEventListener('mousemove',e=>{
+  if(locked()&&active&&onLawn()&&!cinema)look(e.movementX,e.movementY)
+ })
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){down.clear();pointers.clear();unlock()}})
+ button.onclick=toggle
+ return {get active(){return active},enter,advance,locked,toggle,unlock,clear,look,
+  releaseEsc(){if(locked()){unlock();return true}return performance.now()<suppressEscUntil}}
+})()
+
 
 const icons={
  rain:'M12 2C10 6 5.5 10 5.5 14.3a6.5 6.5 0 0 0 13 0C18.5 10 14 6 12 2ZM8.8 14.5c0 1.8 1.4 3.2 3.2 3.2',
@@ -7584,19 +7832,22 @@ function sync(){
 function closeMenu(){drawer='';$('#drawer').hidden=true;if($('#building'))$('#building').hidden=true}
 function stop(){if(auto){auto=false;sync()}}
 function overview(n=3){
+ roam.clear()
  stop();closeMenu();route=selected=-1;playing=false;view=n
  all('[data-view]').forEach((b,i)=>b.classList.toggle('on',+b.dataset.view===n))
  destination(presets[n]);sync()
 }
 function choose(n,keep=false){
+ roam.clear()
  if(!keep)stop()
  closeMenu();route=-1;playing=false;selected=(n+sites.length)%sites.length
  destination(sites[selected].view);sync()
 }
 function stroll(n){
+ roam.clear()
  stop();closeMenu();route=(n+paths.length)%paths.length;selected=-1
  const p=paths[route]
- progress=side=0;lookX=p.turn;lookY=p.pitch;reverse=1;playing=false;sync()
+ progress=0;lookX=p.turn;lookY=p.pitch;reverse=1;playing=false;sync()
 }
 function reset(){if(route>=0)stroll(route);else if(selected>=0)choose(selected);else overview(view)}
 function step(d){route>=0?stroll(route+d):choose(selected<0?(d>0?0:sites.length-1):selected+d)}
@@ -7625,7 +7876,7 @@ function list(){
  if(!$('#list').children.length)$('#list').textContent='No matches'
 }
 function menu(kind){
- stop()
+ down.clear();stop()
  if(drawer===kind)return closeMenu()
  drawer=kind;$('#drawer').hidden=false
  $('#drawer h3').textContent=kind==='sites'?'Places':'Walks'
@@ -7642,13 +7893,13 @@ all('[data-view]').forEach((b,i)=>b.onclick=()=>overview(i))
 all('[data-light]').forEach((b,i)=>b.onclick=()=>light(i))
 for(const [id,fn] of Object.entries({
  rain:weather,film:startCinema,home:()=>overview(),brand:()=>overview(),browse:()=>menu('sites'),walk:()=>menu('walk'),play:autoplay,close:closeMenu,
- info:()=>{stop();closeMenu();$('#about').showModal()},closeInfo:()=>$('#about').close(),
+ info:()=>{down.clear();stop();closeMenu();$('#about').showModal()},closeInfo:()=>$('#about').close(),
  prev:()=>step(-1),next:()=>step(1),plus:()=>zoom(.8),minus:()=>zoom(1.25),hide:hideUI,reset,
  full:async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{}},
  tags:()=>{markers=!markers;sync()},
  north:()=>{aim[4]=-7;dirty=true},
  copper:()=>{patina=!patina;copper.color.set(patina?'#63b7ab':'#bd704c');copper.specular.set(patina?'#79a89f':'#935743');$('#copper').textContent=patina?'Copper':'Patina';dirty=true},
- startWalk:togglePlay,turn:()=>{reverse*=-1;lookX=0;side=-side;dirty=true}
+ startWalk:togglePlay,turn:()=>{reverse*=-1;lookX=0;dirty=true}
 }))$('#'+id).onclick=fn
 $('#search').oninput=list
 $('#seek').oninput=e=>{progress=+e.target.value/1000;playing=false;syncWalk();dirty=true}
@@ -7657,16 +7908,19 @@ const pointers=new Map()
 let moved=0,wasHidden=false
 el.oncontextmenu=e=>e.preventDefault()
 el.onpointerdown=e=>{
+ if(roam.locked()){wasHidden=true;moved=10;roam.unlock();return}
  wasHidden=hidden;closeMenu();stop();el.setPointerCapture(e.pointerId)
  pointers.set(e.pointerId,e);moved=0
 }
 el.onpointermove=e=>{
+ if(roam.locked())return
  const prev=pointers.get(e.pointerId)
  if(!prev)return
  let dx=e.clientX-prev.clientX,dy=e.clientY-prev.clientY
  moved+=Math.abs(dx)+Math.abs(dy)
  pointers.set(e.pointerId,e)
- if(route>=0){lookX-=dx*.19;lookY=clamp(lookY+dy*.19,-56,86)}
+ if(roam.active&&onLawn()&&e.pointerType==='mouse'&&pointers.size===1){roam.look(dx,dy);return}
+ if(route>=0){lookX+=dx*.19;lookY=clamp(lookY+dy*.19,-56,86)}
  else if(e.buttons===2||e.shiftKey||pointers.size>1){
   if(pointers.size>1){
    let other=[...pointers.values()].find(p=>p.pointerId!==e.pointerId)
@@ -7685,11 +7939,20 @@ el.onpointermove=e=>{
 el.onpointerup=e=>{pointers.delete(e.pointerId);if(hidden&&moved<6)hideUI()}
 el.onpointercancel=e=>pointers.delete(e.pointerId)
 el.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(clamp(e.deltaY,-300,300)*.0012))},{passive:false})
+const keyOf=e=>/^Key[WASD]$/.test(e.code)?e.code[3].toLowerCase():e.key.toLowerCase()
 window.addEventListener('keydown',e=>{
  if($('#about').open||e.metaKey||e.ctrlKey||e.altKey)return
- let k=e.key.toLowerCase()
- if(k==='escape'){if(hidden)hideUI();else if(drawer)closeMenu();else overview();return}
+ const k=keyOf(e)
+ if(k==='escape'){if(roam.releaseEsc()){e.preventDefault();return}if(hidden)hideUI();else if(drawer)closeMenu();else overview();return}
  if(e.target===$('#search'))return
+ if(k==='g'){e.preventDefault();if(!e.repeat)roam.toggle();return}
+ if(['w','a','s','d'].includes(k)){
+  if(drawer)return
+  e.preventDefault()
+  if(!e.repeat)roam.enter()
+  if(!roam.active)return
+  if(e.shiftKey)down.add('shift')
+ }
  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault()
  down.add(k);dirty=true
  if(e.repeat)return
@@ -7704,13 +7967,13 @@ window.addEventListener('keydown',e=>{
  if(k==='l'){markers=!markers;sync()}
  if(/^[0-9]$/.test(k))choose((+k+9)%10)
 })
-window.onkeyup=e=>down.delete(e.key.toLowerCase())
-window.onblur=()=>{down.clear();pointers.clear()}
+window.onkeyup=e=>down.delete(keyOf(e))
+window.onblur=()=>{down.clear();pointers.clear();roam.unlock()}
 function resize(){
  cam.aspect=innerWidth/innerHeight
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.75,Math.sqrt(3300000/(innerWidth*innerHeight))))
  renderer.setSize(innerWidth,innerHeight,false)
- if(route<0)destination(selected<0?presets[view]:sites[selected].view)
+ if(route<0&&!roam.active)destination(selected<0?presets[view]:sites[selected].view)
  dirty=true
 }
 window.addEventListener('resize',resize)
@@ -7777,7 +8040,7 @@ inspectLabel.id='building';inspectLabel.hidden=true;document.body.append(inspect
 const hitRay=new T.Raycaster()
 const shortcuts={788526940:0,110085233:2,27765403:3,134451199:4,134451201:4,372860405:5,110085215:6,110085230:16,98631141:17,110085213:18,110085216:8,110085234:10,110085229:11,110085221:12,110085224:13,6143074:14,154199572:15}
 function hitBuilding(e){
- if(hidden||route>=0||drawer||selected>=0||auto)return null
+ if(roam.locked()||hidden||route>=0||drawer||selected>=0||auto)return null
  hitRay.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},cam)
  const {origin:o,direction:d}=hitRay.ray
  let closest=1e5,hit
@@ -7803,18 +8066,19 @@ function showIdentity(b,e){
  inspectLabel.style.top=clamp(e.clientY+16,6,innerHeight-62)+'px'
 }
 function pickPlace(e){
- if(wasHidden||moved>6||e.button!==0||hidden||route>=0)return
+ if(roam.locked()||wasHidden||moved>6||e.button!==0||hidden||route>=0)return
  const b=hitBuilding(e)
  if(!b)return
  const n=shortcuts[b.id]
  if(n!=null){inspectLabel.hidden=true;choose(n)}
  else{
+  if(onLawn())overview(0)
   const [x,z,r,u]=bounds(b.p);aim=[(x+r)/2,b.h*.6,(z+u)/2,Math.max(92,1.6*Math.max(r-x,u-z)),aim[4],53]
   dirty=true;showIdentity(b,e)
  }
 }
 el.addEventListener('pointermove',e=>{
- if(e.pointerType!=='mouse'||e.buttons||pointers.size)return
+ if(roam.locked()||e.pointerType!=='mouse'||e.buttons||pointers.size)return
  const b=hitBuilding(e);showIdentity(b,e)
  el.style.cursor=b?'pointer':'grab'
 })
